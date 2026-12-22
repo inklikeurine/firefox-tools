@@ -32,8 +32,8 @@ If a check wasn't run, say why:
 
 - [ ] One fix or feature only
 - [ ] New tests added that fail without this change (if shipped code changed)
-- [ ] No existing test, test page or `harness.json` entry edited or removed (or explained above, for the maintainer to allow)
-- [ ] No new permissions, page matches or web addresses (or explained above, for the maintainer to allow)
-- [ ] Nothing changed in `.github/`, `.claude/`, `AGENTS.md` or `CLAUDE.md` (or explained above, for the maintainer to allow)
+- [ ] No existing test, test page or `harness.json` entry edited or removed (or explained above)
+- [ ] No new permissions, page matches or web addresses (or explained above)
+- [ ] Nothing changed in `.github/`, `.claude/`, `AGENTS.md` or `CLAUDE.md` (or explained above)
 - [ ] `README.md` and `docs/` updated (if behaviour, permissions or settings changed)
 - [ ] `version` and `CHANGELOG.md` left alone (the maintainer does those at release)

@@ -64,11 +64,10 @@ Then, from this repository's folder:
 The pull request checks run exactly these. Run them before you push and fix
 anything that fails. Never weaken a check or a test to get it to pass.
 
-Every pull request also runs **guards** for the rules marked below: no
-editing existing tests, no new permissions or web addresses, no changes to
-the files that control the checks. They run from the maintainer's copy of the
-checks, so a pull request can't switch them off. When one fails, it says
-which rule and what to do.
+Nothing here needs a label. Three kinds of change must be **the first thing
+in your report**, because the maintainer can't see them by trying the change:
+an existing test changed or removed, new access (see Writing code), and a
+change to the files that control the checks.
 
 ## Writing code
 
@@ -85,13 +84,12 @@ These keep the extension safe and able to pass Mozilla's review:
   `createElement` and `textContent`.
 - **Ask for as little as possible.** Add a permission only when the feature
   can't work without it, and explain it in the README's Permissions table.
-- **New permissions and new websites need the maintainer's OK.** The checks
-  fail if a pull request adds anything to `permissions`,
+- **New permissions and new websites need the maintainer's OK.** Ask
+  before adding anything to `permissions`,
   `optional_permissions`, `host_permissions`, `content_security_policy` or a
-  content script's `matches` in `manifest.json`, or adds a web address
+  content script's `matches` in `manifest.json`, or a web address
   (`http://` or `https://`) that the shipped code didn't contain before.
-  Explain in the pull request what it's for. Only the maintainer can allow
-  it, by adding the `new-access` label.
+  Say what it's for.
 - **Keep a website's selectors in one place** (a `sites/<site>.json` file or
   one block of constants), not spread through the code, so a site change is
   a one-file fix. Prefer `id`, `aria-*` and `data-*` attributes over class
@@ -121,38 +119,25 @@ Don't change:
 
 ## Tests
 
-A test is only worth something if it can't be faked, so the pull request
-checks guard the tests themselves:
+A test is only worth something if it can't be faked:
 
-- **Add tests; don't change existing ones.** A pull request may add new
-  tests, new test pages and new entries in `tests/harness.json`. The checks
-  fail if any existing line in `tests/` is removed or changed. If an existing
-  test really is wrong (for example, a website changed), explain why in the
-  pull request. Only the maintainer can allow it, by adding the
-  `tests-changed` label. When behaviour changes on purpose, don't leave the
-  old test standing beside a new one: say in the pull request which existing
-  tests are now wrong, so they can be changed with the label or removed in
-  the next test tidy-up.
-- **Your new tests must fail without your change.** The checks run your
-  pull request's tests against the code on `main` and list each new or
-  changed test. If none of them fail there, they aren't testing your change,
-  and the check fails. Any that pass there too are named: say in the pull
-  request why each is needed, or leave it out. A change to
-  shipped code needs at least one such test. If a change really can't have
-  one (a clean-up that changes no behaviour, say), explain why in the pull
-  request. Only the maintainer can allow it, by adding the `no-test-needed`
-  label.
+- **Never change a test just to get it to pass.** If behaviour changed on
+  purpose, or the test itself is wrong, change or remove the old test rather
+  than leaving it beside a new one. Say in your report which test, and why.
+- **Your new tests must fail without your change.** Run them against the old
+  code first and say in your report that they failed there. A change to
+  shipped code needs at least one such test. If it really can't have one (a
+  clean-up that changes no behaviour, say), say why. Pull request checks try
+  this too, for information only.
 - **A test checks what it is about.** Check the entries, values or keys the
   test is about, not a whole list around them, so that adding a setting or a
   button breaks only the tests about it. One test may pin a whole list on
   purpose (every setting, in order); mark it with a `// the whole list`
   comment. The validator warns about any other.
-- **The tests get tidied.** Since a pull request can only add tests, the
-  maintainer asks now and then (with a release, say) for a test tidy-up: a
-  pull request that removes tests that are repeated, cover behaviour that is
+- **The tests get tidied.** The maintainer asks now and then (with a release,
+  say) for a test tidy-up: a change that removes tests that are repeated, cover behaviour that is
   gone, or test nothing, and says in plain words what each one was and which
-  test still covers it. It changes no shipped code, and needs the
-  `tests-changed` label.
+  test still covers it. It changes no shipped code.
 - **Test pages copy the shape of the real pages.** The pages in
   `tests/fixtures/` are hand-made: the same elements and attributes as the
   real page, filled with made-up data only. No real names, emails or account
@@ -179,7 +164,11 @@ version number is only used up by a real release.
 
 ## Your pull request
 
-Fill in the pull request template. Most importantly:
+A pull request is optional. Working with the maintainer, commit to `main` and
+push once the checks above pass, and give the report below in the chat
+instead. From anyone else, a pull request is the way in.
+
+For a pull request, fill in the template. Most importantly:
 
 - **One fix or feature per pull request.**
 - **Say which AI tool wrote it**, and roughly how much of it.
@@ -204,10 +193,8 @@ exactly what you ran.
 - Don't commit personal data: names, emails, addresses, screenshots of a
   signed-in website, or details of your own computer or network.
 - **Don't change the files that control the checks or the maintainer's AI
-  tools:** `.github/`, `.claude/`, `AGENTS.md` and `CLAUDE.md`. The checks
-  fail if a pull request touches them. If a change is really needed, explain
-  why in the pull request. Only the maintainer can allow it, by adding the
-  `rules-changed` label.
+  tools** unless the maintainer asked for it: `.github/`, `.claude/`,
+  `AGENTS.md` and `CLAUDE.md`.
 - Don't create or delete tags or releases, or delete branches other than
   your own.
 

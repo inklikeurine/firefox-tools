@@ -3,27 +3,25 @@
 // and what to do. The workflows save it, and report.yml posts it as one
 // comment on the pull request, updated on every run.
 //
-//   node ../firefox-tools/tools/pr-report.mjs <name> checks|guards
+//   node ../firefox-tools/tools/pr-report.mjs <name> checks
 //
 // Run from the extension's folder. It reads what the steps left in
 // ../firefox-tools/out/<name>/: check.log (the validator), result.json and
-// tests.log (tests and live check), fail-first.log, guards.log; and each
+// tests.log (tests and live check), fail-first.log; and each
 // step's outcome from the environment (success, failure, skipped, cancelled):
 //   checks: OUTCOME_SETUP, OUTCOME_VALIDATE, OUTCOME_TESTS, OUTCOME_FAILFIRST
-//   guards: OUTCOME_GUARDS
 // RUN_URL, when set, is linked at the end.
 //
 // Writes report.md (the comment) and status (PASS or FAIL) into
-// ../firefox-tools/out/<name>/report/. It only reads files, so it is safe in
-// either workflow. It never fails the job itself.
+// ../firefox-tools/out/<name>/report/. It only reads files. It never fails the job itself.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [name, kind] = process.argv.slice(2);
-if (!name || !['checks', 'guards'].includes(kind)) {
-  console.error('usage: pr-report.mjs <name> checks|guards');
+if (!name || kind !== 'checks') {
+  console.error('usage: pr-report.mjs <name> checks');
   process.exit(2);
 }
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'out', name);
@@ -40,7 +38,7 @@ const list = (items) => {
   return shown.join('\n');
 };
 
-// A tool's own words (fail-first, the guards), quoted as they are.
+// A tool's own words (fail-first), quoted as they are.
 const quote = (text) => text.split('\n').map((l) => l.trimEnd()).filter(Boolean).slice(0, 40).map((l) => `> ${plain(l)}`).join('\n');
 
 const sections = [];
@@ -88,23 +86,19 @@ if (kind === 'checks') {
       section('Live check in a hidden Firefox', liveOk,
         liveOk ? '' : `Each line is a step that failed (where in the extension, then which check):\n${list(liveErrors.length ? liveErrors : ['see the log'])}`);
     }
-    // New tests must fail without the change (pull requests only).
+    // Do the new tests fail without the change? Information only (pull
+    // requests only).
     const f = outcome('FAILFIRST');
     if (f !== 'skipped') {
       const text = read('fail-first.log').trim();
-      section('New tests fail without the change', f === 'success',
-        f === 'success' ? (/PASSES/.test(text) ? `Passed. Some new tests pass without the change too, so the pull request should say why each is needed:\n${list(text.split('\n').filter((l) => /PASSES/.test(l)).map((l) => plain(l.replace(/^\s*PASSES\s*/, ''))))}` : '')
+      section('New tests fail without the change (information only)', true,
+        !/^FAIL/.test(text) ? (/PASSES/.test(text) ? `Passed. Some new tests pass without the change too, so the pull request should say why each is needed:\n${list(text.split('\n').filter((l) => /PASSES/.test(l)).map((l) => plain(l.replace(/^\s*PASSES\s*/, ''))))}` : '')
           : (text ? quote(text) : 'See the log.'));
     }
   }
-} else {
-  const g = outcome('GUARDS');
-  const text = read('guards.log').trim();
-  section('Guards (the rules a pull request needs a label to break)', g === 'success',
-    g === 'success' ? '' : (text ? quote(text) : 'See the log.'));
 }
 
-const title = kind === 'checks' ? 'Checks' : 'Guards';
+const title = 'Checks';
 const head = failed
   ? `### ❌ ${title}: ${failed} problem${failed === 1 ? '' : 's'}`
   : `### ✅ ${title}: all passed`;

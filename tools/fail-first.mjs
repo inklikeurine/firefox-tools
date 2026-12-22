@@ -8,16 +8,13 @@
 //   node ../firefox-tools/tools/fail-first.mjs <name> <base-sha>
 //
 // Run from the extension's folder, with the pull request checked out.
-// Environment: PR_LABELS (a JSON array of label names).
 //
 // This runs the pull request's test code, so it belongs in checks.yml (on
-// pull_request, with no secrets), never in guards.yml.
+// pull_request, with no secrets), where it is information only.
 //
 // Nothing to prove, so it passes, when:
 //   - no shipped file changed (docs, tests or repo files only)
 //   - the only shipped change is manifest.json's version (a release)
-//   - the maintainer added the `no-test-needed` label (e.g. a clean-up that
-//     changes no behaviour)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +23,6 @@ import { GROUP_ROOT, TOOLS, SUITE_TIMEOUT_MS, exists, findFolder, isShippedPath 
 
 const [name, base] = process.argv.slice(2);
 if (!name || !base) { console.error('usage: fail-first.mjs <name> <base-sha>'); process.exit(2); }
-const labels = new Set(JSON.parse(process.env.PR_LABELS || '[]'));
 const f = findFolder(name);
 if (!f) { console.error(`fail-first: no extension named ${name} in ${GROUP_ROOT}`); process.exit(2); }
 
@@ -61,16 +57,13 @@ if (shipped.length === 1 && shipped[0].file === 'manifest.json' && shipped[0].st
   } catch { /* fall through to the real check */ }
 }
 
-if (labels.has('no-test-needed')) report('ALLOWED  The maintainer added `no-test-needed`, so this change doesn\'t need a test that fails without it.', 0);
-
 const suites = changes
   .filter((c) => (c.status === 'A' || c.status === 'M') && /^tests\/[^/]+\.test\.mjs$/.test(c.file))
   .map((c) => path.basename(c.file));
 if (!suites.length) {
   report([
     'FAIL  This pull request changes shipped code but adds or changes no test suite (tests/*.test.mjs).',
-    '  Add a test that fails without your change. If the change really can\'t have one (a clean-up that changes no behaviour, say),',
-    '  explain why in the pull request; the maintainer can allow it with the `no-test-needed` label.',
+    '  Add a test that fails without your change, or say why it can\'t have one (a clean-up that changes no behaviour, say).',
   ].join('\n'), 1);
 }
 
@@ -124,6 +117,5 @@ if (results.some((r) => r.fails)) report(['PASS  At least one new or changed tes
 report([
   'FAIL  None of this pull request\'s new or changed tests fail on the base branch\'s code, so they don\'t test the change.',
   ...out,
-  '  Add a test that fails without your change. If the change really can\'t have one, explain why in the pull request;',
-  '  the maintainer can allow it with the `no-test-needed` label.',
+  '  Add a test that fails without your change, or say why it can\'t have one (a clean-up that changes no behaviour, say).',
 ].join('\n'), 1);
